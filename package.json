@@ -1,0 +1,8 @@
+{
+  "name": "siri-notifier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sends an FCM push to active admins when a new order is created (free replacement for Cloud Functions).",
+  "scripts": { "test": "node --test", "start": "node notify.js" },
+  "dependencies": { "firebase-admin": "^14.5.1" }
+}
