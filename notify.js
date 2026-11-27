@@ -39,7 +39,7 @@ async function notify(orderId, order) {
   if (!claim.committed) return;
   let devices;
   try { devices = await adminDevices(); } catch (e) { await db.ref(`order_notified/${orderId}`).remove(); throw e; }
-  if (!devices.length) { console.warn('no admin devices for', orderId); await db.ref(`order_notified/${orderId}`).remove(); return; }
+  if (!devices.length) { if (!process.env.QUIET) console.warn('no admin devices'); await db.ref(`order_notified/${orderId}`).remove(); return; }
   const { title, body } = buildOrderNotification(order, orderId);
   const res = await getMessaging().sendEachForMulticast({
     tokens: devices.map(d => d.token),
@@ -50,14 +50,14 @@ async function notify(orderId, order) {
   await Promise.all(res.responses.map(async (r, i) => {
     if (r.success) return;
     const code = r.error?.code || 'unknown';
-    console.warn('push failed', orderId, code);
+    if (!process.env.QUIET) console.warn('push failed', code);
     if (!INVALID.has(code)) return;
     for (const id of devices[i].ids) {
       if (id.includes('/')) await db.ref(`fcm_devices/${id}`).remove();
       else await db.ref(`users/${id}/fcm_token`).remove();
     }
   }));
-  console.log('notified', orderId, `${res.successCount}/${devices.length}`);
+  if (!process.env.QUIET) console.log('notified', orderId, `${res.successCount}/${devices.length}`);
 }
 
 const queue = Promise.resolve();
